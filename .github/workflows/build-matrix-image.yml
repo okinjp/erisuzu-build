@@ -1,0 +1,41 @@
+name: Build Erisuzu image (with Matrix plugin)
+
+# エリすず用に、Matrix プラグインを組み込んだ Elythia の bundled image を
+# ビルドして GHCR (ghcr.io/okinjp/elythia) に publish する呼び出し側ワークフロー。
+# 本体は上流の reusable workflow (build-with-plugins.yml, #2940) を使う。
+# 手動実行 (workflow_dispatch) のみ。push では走らない。
+
+on:
+  workflow_dispatch:
+    inputs:
+      mk_ref:
+        description: "Elythia 本体の ref (再現性のため commit SHA を推奨)"
+        required: true
+        default: "3fbcbb1bfdb08cfb1bfa93ea00062d0f8270a8ca"
+      plugin_ref:
+        description: "elythia-plugin-matrix の ref (再現性のため commit SHA を推奨)"
+        required: true
+        default: "efbe9b6762c7ef918cbf93150a44b26e60d49326"
+      tags:
+        description: "付ける tag (カンマ区切り)"
+        required: true
+        default: "matrix-trial"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    # uses: はタグか commit SHA で固定する (reusable workflow 側の注意書きに従う)。
+    uses: Elythia-Network/elythia/.github/workflows/build-with-plugins.yml@3fbcbb1bfdb08cfb1bfa93ea00062d0f8270a8ca
+    with:
+      mk_ref: ${{ inputs.mk_ref }}
+      plugins: |
+        matrix https://github.com/Elythia-Network/elythia-plugin-matrix ${{ inputs.plugin_ref }}
+      # publish 先はこのリポジトリではなく elythia の名前に揃える (引く側を変えないため)。
+      image: "ghcr.io/okinjp/elythia"
+      tags: ${{ inputs.tags }}
+    secrets:
+      # プラグインは公開リポジトリなので token は不要。private 化された場合のみ使う。
+      plugin_token: ""
