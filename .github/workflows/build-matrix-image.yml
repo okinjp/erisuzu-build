@@ -1,7 +1,7 @@
 name: Build Erisuzu image (with Matrix plugin)
 
 # エリすず用に、Matrix プラグインを組み込んだ Elythia の bundled image を
-# ビルドして GHCR (ghcr.io/okinjp/elythia) に publish する呼び出し側ワークフロー。
+# ビルドして GHCR (ghcr.io/okinjp/erisuzu-build) に publish する呼び出し側ワークフロー。
 # 本体は上流の reusable workflow (build-with-plugins.yml, #2940) を使う。
 # 手動実行 (workflow_dispatch) のみ。push では走らない。
 
@@ -33,8 +33,6 @@ jobs:
       mk_ref: ${{ inputs.mk_ref }}
       plugins: |
         matrix https://github.com/Elythia-Network/elythia-plugin-matrix ${{ inputs.plugin_ref }}
-      # publish 先はこのリポジトリではなく elythia の名前に揃える (引く側を変えないため)。
-      image: "ghcr.io/okinjp/elythia"
       tags: ${{ inputs.tags }}
     secrets:
       # プラグインは公開リポジトリなので token は不要。private 化された場合のみ使う。
