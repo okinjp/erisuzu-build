@@ -3,9 +3,13 @@ name: Build Erisuzu image (with Matrix plugin)
 # エリすず用に、Matrix プラグインを組み込んだ Elythia の bundled image を
 # ビルドして GHCR (ghcr.io/okinjp/erisuzu-build) に publish する呼び出し側ワークフロー。
 # 本体は上流の reusable workflow (build-with-plugins.yml, #2940) を使う。
-# 手動実行 (workflow_dispatch) のみ。push では走らない。
+# 手動実行 (workflow_dispatch) と日次 schedule で走る。push では走らない。
+# schedule のときは入力が空なので、本体は develop、プラグインは main を追う。
 
 on:
+  # 毎日 04:17 JST (19:17 UTC) に、上流 develop とプラグイン main の最新で作り直す。
+  schedule:
+    - cron: "17 19 * * *"
   workflow_dispatch:
     inputs:
       mk_ref:
@@ -30,10 +34,10 @@ jobs:
     # uses: はタグか commit SHA で固定する (reusable workflow 側の注意書きに従う)。
     uses: Elythia-Network/elythia/.github/workflows/build-with-plugins.yml@3fbcbb1bfdb08cfb1bfa93ea00062d0f8270a8ca
     with:
-      mk_ref: ${{ inputs.mk_ref }}
+      mk_ref: ${{ inputs.mk_ref || 'develop' }}
       plugins: |
-        matrix https://github.com/Elythia-Network/elythia-plugin-matrix ${{ inputs.plugin_ref }}
-      tags: ${{ inputs.tags }}
+        matrix https://github.com/Elythia-Network/elythia-plugin-matrix ${{ inputs.plugin_ref || 'main' }}
+      tags: ${{ inputs.tags || 'matrix-trial' }}
     secrets:
       # プラグインは公開リポジトリなので token は不要。private 化された場合のみ使う。
       plugin_token: ""
